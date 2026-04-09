@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CF手游舆情监控管理后台</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- Sidebar -->
+<aside class="sidebar">
+  <div class="sidebar-header">
+    <div class="sidebar-logo">🎯</div>
+    <div>
+      <div class="sidebar-title">CF舆情监控</div>
+      <div class="sidebar-subtitle">Sentiment Monitor</div>
+    </div>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-group-label">功能模块</div>
+    <a class="nav-item active" data-page="dashboard" onclick="switchPage('dashboard')">
+      <span class="nav-icon">📊</span> 数据概览
+    </a>
+    <a class="nav-item" data-page="tags" onclick="switchPage('tags')">
+      <span class="nav-icon">🏷️</span> 标签管理
+    </a>
+    <a class="nav-item" data-page="triggers" onclick="switchPage('triggers')">
+      <span class="nav-icon">⚡</span> 处罚管理
+    </a>
+    <a class="nav-item" data-page="bots" onclick="switchPage('bots')">
+      <span class="nav-icon">🤖</span> 评论机器人
+    </a>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="avatar">S</div>
+    <div class="user-info">
+      <div class="user-name">Seraphine</div>
+      <div class="user-role">产品经理</div>
+    </div>
+  </div>
+</aside>
+
+<!-- Main -->
+<div class="main">
+  <header class="topbar">
+    <div class="topbar-breadcrumb">舆情监控 / <span id="breadcrumb-text">数据概览</span></div>
+    <div class="topbar-actions">
+      <div class="topbar-search"><input type="text" placeholder="搜索评论、用户、关键词..." id="globalSearch"></div>
+      <button class="topbar-btn" title="通知">🔔<span class="dot"></span></button>
+      <button class="topbar-btn" title="导出" onclick="showToast('info','数据导出中...')">📥</button>
+    </div>
+  </header>
+
+  <div class="page-content">
+
+    <!-- Dashboard -->
+    <div id="page-dashboard" class="page-view active">
+      <div class="stats-grid">
+        <div class="stat-card primary animate-in" style="animation-delay:0s"><div class="stat-icon">📝</div><div class="stat-content"><div class="stat-label">今日采集评论</div><div class="stat-value">3,847</div><div class="stat-change up">↑ 12.5% 较昨日</div></div></div>
+        <div class="stat-card danger animate-in" style="animation-delay:.1s"><div class="stat-icon">😡</div><div class="stat-content"><div class="stat-label">负面舆情</div><div class="stat-value">426</div><div class="stat-change up">↑ 8.3% 较昨日</div></div></div>
+        <div class="stat-card success animate-in" style="animation-delay:.2s"><div class="stat-icon">✅</div><div class="stat-content"><div class="stat-label">已处理投诉</div><div class="stat-value">89</div><div class="stat-change down">↓ 3.2% 待处理减少</div></div></div>
+        <div class="stat-card warning animate-in" style="animation-delay:.3s"><div class="stat-icon">🧹</div><div class="stat-content"><div class="stat-label">垃圾评论过滤</div><div class="stat-value">1,203</div><div class="stat-change down">过滤率 31.2%</div></div></div>
+      </div>
+      <div class="charts-row">
+        <div class="card animate-in" style="animation-delay:.35s">
+          <div class="card-header"><div class="card-title"><span class="live-dot"></span> 7日舆情趋势</div><div style="display:flex;gap:8px;"><button class="btn btn-sm btn-outline">7天</button><button class="btn btn-sm btn-outline">30天</button></div></div>
+          <div class="card-body"><svg class="trend-chart-svg" id="trendChart" viewBox="0 0 700 200"></svg></div>
+        </div>
+        <div class="card animate-in" style="animation-delay:.4s">
+          <div class="card-header"><div class="card-title">情感分布</div></div>
+          <div class="card-body">
+            <div class="donut-wrapper">
+              <div class="donut-chart" id="donutChart"></div>
+              <div class="donut-legend">
+                <div class="legend-item"><span class="legend-dot" style="background:#67c23a"></span>正面<span class="legend-value">42%</span></div>
+                <div class="legend-item"><span class="legend-dot" style="background:#909399"></span>中性<span class="legend-value">35%</span></div>
+                <div class="legend-item"><span class="legend-dot" style="background:#f56c6c"></span>负面<span class="legend-value">18%</span></div>
+                <div class="legend-item"><span class="legend-dot" style="background:#e6a23c"></span>投诉<span class="legend-value">5%</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="charts-row">
+        <div class="card animate-in" style="animation-delay:.45s">
+          <div class="card-header"><div class="card-title">📱 平台来源分布</div></div>
+          <div class="card-body"><div class="chart-canvas" id="platformChart"></div></div>
+        </div>
+        <div class="card animate-in" style="animation-delay:.5s">
+          <div class="card-header"><div class="card-title"><span class="live-dot"></span> 实时舆情动态</div><button class="btn btn-sm btn-text" onclick="refreshFeed()">刷新</button></div>
+          <div class="card-body" style="padding:0 20px;"><div class="feed-list" id="feedList"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ====== 标签管理 ====== -->
+    <div id="page-tags" class="page-view">
+      <!-- 页面说明 -->
+      <div class="card" style="margin-bottom:16px;border-left:4px solid var(--primary);">
+        <div class="card-body" style="padding:14px 20px;">
+          <div style="font-size:14px;font-weight:600;margin-bottom:6px;">📌 内容标签管理</div>
+          <div style="font-size:12.5px;color:var(--text-sec);line-height:1.7;">根据标签类型设置不同的风险等级及处理机制。AI内容标注后，系统根据标签触发对应的处理流程：<strong style="color:var(--danger);">高风险</strong>内容实时推送至企微并@相关处理人；<strong style="color:var(--warning);">中风险</strong>内容每日汇总推送；<strong style="color:var(--success);">低风险</strong>内容标记归档。</div>
+        </div>
+      </div>
+
+      <!-- 顶部操作栏 -->
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+        <div class="filter-bar">
+          <div class="form-group"><span class="form-label">风险等级：</span><select class="form-select" id="filterRiskLevel" onchange="filterTags()"><option value="">全部</option><option value="high">🔴 高风险</option><option value="medium">🟡 中风险</option><option value="low">🟢 低风险</option></select></div>
+          <div class="form-group"><span class="form-label">状态：</span><select class="form-select" id="filterTagStatus" onchange="filterTags()"><option value="">全部</option><option value="active">启用中</option><option value="disabled">已停用</option></select></div>
+        </div>
+        <button class="btn btn-primary" onclick="openAddTagModal()">+ 新增标签</button>
+      </div>
+
+      <!-- 标签配置卡片列表 -->
+      <div id="tagCardList"></div>
+    </div>
+
+    <!-- ====== 触发管理 ====== -->
+    <div id="page-triggers" class="page-view">
+      <!-- 触发统计 -->
+      <div class="stats-grid" style="margin-bottom:20px;">
+        <div class="stat-card primary animate-in"><div class="stat-icon">⚡</div><div class="stat-content"><div class="stat-label">今日触发总数</div><div class="stat-value">67</div><div class="stat-change up">↑ 8.3%</div></div></div>
+        <div class="stat-card danger animate-in" style="animation-delay:.1s"><div class="stat-icon">🗑️</div><div class="stat-content"><div class="stat-label">删除操作</div><div class="stat-value">12</div></div></div>
+        <div class="stat-card warning animate-in" style="animation-delay:.2s"><div class="stat-icon">⬇️</div><div class="stat-content"><div class="stat-label">沉底操作</div><div class="stat-value">28</div></div></div>
+        <div class="stat-card success animate-in" style="animation-delay:.3s"><div class="stat-icon">🔇</div><div class="stat-content"><div class="stat-label">封禁操作</div><div class="stat-value">5</div></div></div>
+      </div>
+
+      <!-- 触发记录列表 -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">⚡ 处罚管理记录</div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-sm btn-outline trigger-filter active" data-tstatus="all" onclick="filterTriggers('all')">全部</button>
+            <button class="btn btn-sm btn-outline trigger-filter" data-tstatus="auto" onclick="filterTriggers('auto')">自动处理</button>
+            <button class="btn btn-sm btn-outline trigger-filter" data-tstatus="manual" onclick="filterTriggers('manual')">人工处理</button>
+            <button class="btn btn-sm btn-outline trigger-filter" data-tstatus="pending" onclick="filterTriggers('pending')">待处理</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="filter-bar" style="margin-bottom:16px;">
+            <div class="form-group"><span class="form-label">操作类型：</span><select class="form-select" id="filterAction" onchange="filterTriggers()"><option value="">全部</option><option value="delete">删除</option><option value="sink">沉底</option><option value="mute">禁言</option><option value="ban">封禁</option><option value="withdraw">撤回</option></select></div>
+            <div class="form-group"><span class="form-label">目标平台：</span><select class="form-select" id="filterTriggerPlatform" onchange="filterTriggers()"><option value="">全部</option><option value="zhanguo">掌火</option><option value="tieba">贴吧</option><option value="douyin">抖音</option></select></div>
+            <div class="form-group" style="margin-left:auto;"><input class="form-input" type="text" placeholder="搜索内容/用户..." id="searchTrigger" oninput="filterTriggers()" style="width:180px;"></div>
+          </div>
+          <div class="table-wrapper">
+            <table>
+              <thead><tr><th style="width:40px;"><input type="checkbox" id="triggerCheckAll" onchange="toggleTriggerCheckAll()"></th><th>内容摘要</th><th>来源平台</th><th>触发标签</th><th>操作类型</th><th>处理方式</th><th>处理人</th><th>处理时间</th><th style="width:120px;">操作</th></tr></thead>
+              <tbody id="triggerBody"></tbody>
+            </table>
+          </div>
+          <div class="pagination"><span id="triggerPageInfo"></span><div class="page-btns" id="triggerPageBtns"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ====== 评论机器人管理 ====== -->
+    <div id="page-bots" class="page-view">
+      <!-- 机器人统计 -->
+      <div class="stats-grid" style="margin-bottom:20px;">
+        <div class="stat-card primary animate-in"><div class="stat-icon">🤖</div><div class="stat-content"><div class="stat-label">运行中机器人</div><div class="stat-value">4</div><div class="stat-change down">共 6 个</div></div></div>
+        <div class="stat-card success animate-in" style="animation-delay:.1s"><div class="stat-icon">💬</div><div class="stat-content"><div class="stat-label">今日回复数</div><div class="stat-value">156</div><div class="stat-change up">↑ 22.4%</div></div></div>
+        <div class="stat-card warning animate-in" style="animation-delay:.2s"><div class="stat-icon">😊</div><div class="stat-content"><div class="stat-label">安抚成功率</div><div class="stat-value">78%</div><div class="stat-change up">↑ 3.1%</div></div></div>
+        <div class="stat-card danger animate-in" style="animation-delay:.3s"><div class="stat-icon">⚠️</div><div class="stat-content"><div class="stat-label">需人工介入</div><div class="stat-value">12</div><div class="stat-change down">↓ 5.6%</div></div></div>
+      </div>
+
+      <!-- 机器人卡片列表 -->
+      <div class="card" style="margin-bottom:16px;">
+        <div class="card-header">
+          <div class="card-title">🤖 评论机器人列表</div>
+          <button class="btn btn-sm btn-primary" onclick="openAddBotModal()">+ 创建机器人</button>
+        </div>
+        <div class="card-body">
+          <div id="botGrid" class="blacklist-grid" style="grid-template-columns:repeat(auto-fill,minmax(340px,1fr));"></div>
+        </div>
+      </div>
+
+      <!-- 最近回复记录 -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">💬 最近回复记录</div>
+          <button class="btn btn-sm btn-text" onclick="showToast('success','已刷新')">刷新</button>
+        </div>
+        <div class="card-body" style="padding:0 20px;">
+          <div class="feed-list" id="botReplyList" style="max-height:400px;"></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modalOverlay" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="modal-header"><div class="modal-title" id="modalTitle">详情</div><button class="modal-close" onclick="closeModal()">✕</button></div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-footer" id="modalFooter"></div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
